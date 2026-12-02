@@ -1,0 +1,501 @@
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold">ใบสมัครเรียนออนไลน์</h1>
+  <p class="text-muted-foreground text-sm">ปีการศึกษา {{ store.settings().academic_year }} · กรอกข้อมูลให้ครบทุกขั้นตอน</p>
+</div>
+
+@if (!store.isOpen()) {
+  <div hlmAlert variant="destructive" class="mb-6">
+    <ng-icon name="lucideTriangleAlert" />
+    <h4 hlmAlertTitle>ขณะนี้อยู่นอกช่วงเวลารับสมัคร</h4>
+    <p hlmAlertDescription>
+      ช่วงรับสมัคร {{ store.settings().open_at | thaiDate }} - {{ store.settings().close_at | thaiDate }}
+    </p>
+  </div>
+}
+
+<ol class="mb-6 grid grid-cols-3 gap-2 md:grid-cols-6">
+  @for (s of steps; track s; let i = $index) {
+    <li>
+      <button
+        type="button"
+        class="flex w-full flex-col items-start gap-1 rounded-lg border p-2 text-left text-xs transition-colors"
+        [class]="i === step() ? 'border-primary bg-primary/5' : i < step() ? 'bg-background hover:bg-muted cursor-pointer' : 'bg-background opacity-60'"
+        (click)="goTo(i)"
+      >
+        <span
+          class="flex size-6 items-center justify-center rounded-full text-[11px] font-semibold"
+          [class]="i < step() ? 'bg-emerald-500 text-white' : i === step() ? 'bg-primary text-primary-foreground' : 'bg-muted'"
+        >
+          @if (i < step()) {
+            <ng-icon name="lucideCheck" />
+          } @else {
+            {{ i + 1 }}
+          }
+        </span>
+        <span class="font-medium">{{ s }}</span>
+      </button>
+    </li>
+  }
+</ol>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  @switch (step()) {
+    @case (0) {
+      <div class="space-y-6">
+        <section hlmCard formGroupName="personal">
+          <div hlmCardHeader>
+            <h3 hlmCardTitle>ข้อมูลส่วนตัว</h3>
+          </div>
+          <div hlmCardContent class="grid gap-4 md:grid-cols-4">
+            <app-field class="md:col-span-2" label="เลขประจำตัวประชาชน" [required]="true" [control]="f.personal.controls.citizen_id">
+              <input hlmInput formControlName="citizen_id" maxlength="13" inputmode="numeric" placeholder="13 หลัก" />
+            </app-field>
+            <app-field label="คำนำหน้า" [required]="true" [control]="f.personal.controls.prefix_name">
+              <hlm-native-select formControlName="prefix_name">
+                <option hlmNativeSelectOption value="">เลือก</option>
+                @for (p of prefixes; track p) {
+                  <option hlmNativeSelectOption [value]="p">{{ p }}</option>
+                }
+              </hlm-native-select>
+            </app-field>
+            <app-field label="เพศ" [required]="true" [control]="f.personal.controls.gender">
+              <hlm-native-select formControlName="gender">
+                <option hlmNativeSelectOption value="">เลือก</option>
+                <option hlmNativeSelectOption value="M">ชาย</option>
+                <option hlmNativeSelectOption value="F">หญิง</option>
+              </hlm-native-select>
+            </app-field>
+            <app-field class="md:col-span-2" label="ชื่อ" [required]="true" [control]="f.personal.controls.first_name">
+              <input hlmInput formControlName="first_name" />
+            </app-field>
+            <app-field class="md:col-span-2" label="นามสกุล" [required]="true" [control]="f.personal.controls.last_name">
+              <input hlmInput formControlName="last_name" />
+            </app-field>
+            <app-field class="md:col-span-2" label="ชื่อภาษาอังกฤษ" [required]="true" [control]="f.personal.controls.first_name_en">
+              <input hlmInput formControlName="first_name_en" placeholder="First name" />
+            </app-field>
+            <app-field class="md:col-span-2" label="นามสกุลภาษาอังกฤษ" [required]="true" [control]="f.personal.controls.last_name_en">
+              <input hlmInput formControlName="last_name_en" placeholder="Last name" />
+            </app-field>
+            <app-field label="วันเดือนปีเกิด" [required]="true" [control]="f.personal.controls.birth_date">
+              <input hlmInput type="date" formControlName="birth_date" />
+            </app-field>
+            <app-field label="อายุ (ณ วันที่ใช้คำนวณเกณฑ์)" [hint]="'คำนวณ ณ ' + (store.settings().age_reference_date | thaiDate)">
+              <input hlmInput disabled [value]="age() ? age()!.years + ' ปี ' + age()!.months + ' เดือน' : '-'" />
+            </app-field>
+            <app-field label="ศาสนา" [required]="true" [control]="f.personal.controls.religion">
+              <hlm-native-select formControlName="religion">
+                @for (r of religions; track r) {
+                  <option hlmNativeSelectOption [value]="r">{{ r }}</option>
+                }
+              </hlm-native-select>
+            </app-field>
+            <app-field label="กรุ๊ปเลือด">
+              <hlm-native-select formControlName="blood_group">
+                <option hlmNativeSelectOption value="">ไม่ระบุ</option>
+                @for (b of bloodGroups; track b) {
+                  <option hlmNativeSelectOption [value]="b">{{ b }}</option>
+                }
+              </hlm-native-select>
+            </app-field>
+            <app-field label="สัญชาติ" [required]="true" [control]="f.personal.controls.nationality">
+              <input hlmInput formControlName="nationality" />
+            </app-field>
+            <app-field label="เชื้อชาติ" [required]="true" [control]="f.personal.controls.ethnicity">
+              <input hlmInput formControlName="ethnicity" />
+            </app-field>
+          </div>
+        </section>
+
+        <section hlmCard formGroupName="contact">
+          <div hlmCardHeader>
+            <h3 hlmCardTitle>ข้อมูลการติดต่อ</h3>
+          </div>
+          <div hlmCardContent class="grid gap-4 md:grid-cols-4">
+            <app-field class="md:col-span-4" label="ที่อยู่ปัจจุบัน (บ้านเลขที่ หมู่ ซอย ถนน)" [required]="true" [control]="f.contact.controls.address">
+              <input hlmInput formControlName="address" />
+            </app-field>
+            <app-field label="จังหวัด" [required]="true" [control]="f.contact.controls.province">
+              <hlm-native-select formControlName="province">
+                <option hlmNativeSelectOption value="">เลือกจังหวัด</option>
+                @for (p of provinces; track p) {
+                  <option hlmNativeSelectOption [value]="p">{{ p }}</option>
+                }
+              </hlm-native-select>
+            </app-field>
+            @if (hasAddressData()) {
+              <app-field label="อำเภอ/เขต" [required]="true" [control]="f.contact.controls.district">
+                <hlm-native-select formControlName="district">
+                  <option hlmNativeSelectOption value="">เลือกอำเภอ</option>
+                  @for (d of districtOptions(); track d) {
+                    <option hlmNativeSelectOption [value]="d">{{ d }}</option>
+                  }
+                </hlm-native-select>
+              </app-field>
+              <app-field label="ตำบล/แขวง" [required]="true" [control]="f.contact.controls.subdistrict">
+                <hlm-native-select formControlName="subdistrict">
+                  <option hlmNativeSelectOption value="">เลือกตำบล</option>
+                  @for (s of subdistrictOptions(); track s.name) {
+                    <option hlmNativeSelectOption [value]="s.name">{{ s.name }}</option>
+                  }
+                </hlm-native-select>
+              </app-field>
+            } @else {
+              <app-field label="อำเภอ/เขต" [required]="true" [control]="f.contact.controls.district">
+                <input hlmInput formControlName="district" />
+              </app-field>
+              <app-field label="ตำบล/แขวง" [required]="true" [control]="f.contact.controls.subdistrict">
+                <input hlmInput formControlName="subdistrict" />
+              </app-field>
+            }
+            <app-field label="รหัสไปรษณีย์" [required]="true" [control]="f.contact.controls.zipcode">
+              <input hlmInput formControlName="zipcode" maxlength="5" inputmode="numeric" />
+            </app-field>
+            <app-field label="เบอร์โทรศัพท์" [required]="true" [control]="f.contact.controls.phone_no">
+              <input hlmInput formControlName="phone_no" inputmode="tel" placeholder="0812345678" />
+            </app-field>
+            <app-field label="Email" [control]="f.contact.controls.email">
+              <input hlmInput type="email" formControlName="email" />
+            </app-field>
+            <app-field label="Line ID">
+              <input hlmInput formControlName="line_id" />
+            </app-field>
+          </div>
+        </section>
+      </div>
+    }
+
+    @case (1) {
+      <div class="space-y-6">
+        @for (p of [{ key: 'father', title: 'บิดา' }, { key: 'mother', title: 'มารดา' }]; track p.key) {
+          <section hlmCard [formGroupName]="p.key">
+            <div hlmCardHeader>
+              <h3 hlmCardTitle>ข้อมูล{{ p.title }}</h3>
+            </div>
+            <div hlmCardContent class="grid gap-4 md:grid-cols-3">
+              <app-field label="ชื่อ-นามสกุล">
+                <input hlmInput formControlName="full_name" />
+              </app-field>
+              <app-field label="อาชีพ">
+                <input hlmInput formControlName="occupation" />
+              </app-field>
+              <app-field label="สถานที่ทำงาน">
+                <input hlmInput formControlName="company_name" />
+              </app-field>
+              <app-field label="เบอร์โทรศัพท์" [control]="p.key === 'father' ? f.father.controls.phone_no : f.mother.controls.phone_no">
+                <input hlmInput formControlName="phone_no" inputmode="tel" />
+              </app-field>
+              <app-field label="รายได้ต่อเดือน (บาท)">
+                <input hlmInput type="number" min="0" formControlName="income" />
+              </app-field>
+            </div>
+          </section>
+        }
+        <section hlmCard formGroupName="guardian">
+          <div hlmCardHeader>
+            <h3 hlmCardTitle>ผู้ปกครอง (ผู้ติดต่อหลัก)</h3>
+            <div hlmCardAction class="flex gap-2">
+              <button hlmBtn type="button" variant="outline" size="sm" (click)="copyGuardianFrom('father')">ใช้ข้อมูลบิดา</button>
+              <button hlmBtn type="button" variant="outline" size="sm" (click)="copyGuardianFrom('mother')">ใช้ข้อมูลมารดา</button>
+            </div>
+          </div>
+          <div hlmCardContent class="grid gap-4 md:grid-cols-3">
+            <app-field label="ความสัมพันธ์กับนักเรียน" [required]="true" [control]="f.guardian.controls.relationship">
+              <hlm-native-select formControlName="relationship">
+                <option hlmNativeSelectOption value="">เลือก</option>
+                @for (r of relationships; track r) {
+                  <option hlmNativeSelectOption [value]="r">{{ r }}</option>
+                }
+              </hlm-native-select>
+            </app-field>
+            <app-field class="md:col-span-2" label="ชื่อ-นามสกุล" [required]="true" [control]="f.guardian.controls.full_name">
+              <input hlmInput formControlName="full_name" />
+            </app-field>
+            <app-field class="md:col-span-3" label="ที่อยู่" [required]="true" [control]="f.guardian.controls.address">
+              <input hlmInput formControlName="address" />
+            </app-field>
+            <app-field label="เบอร์โทรศัพท์" [required]="true" [control]="f.guardian.controls.phone_no">
+              <input hlmInput formControlName="phone_no" inputmode="tel" />
+            </app-field>
+            <app-field label="อีเมล" [control]="f.guardian.controls.email">
+              <input hlmInput type="email" formControlName="email" />
+            </app-field>
+          </div>
+        </section>
+      </div>
+    }
+
+    @case (2) {
+      <section hlmCard formGroupName="education">
+        <div hlmCardHeader>
+          <h3 hlmCardTitle>ข้อมูลการศึกษาเดิม</h3>
+          <p hlmCardDescription>ผู้สมัครระดับอนุบาลที่ยังไม่เคยเข้าเรียน ให้ระบุ "-"</p>
+        </div>
+        <div hlmCardContent class="grid gap-4 md:grid-cols-3">
+          <app-field class="md:col-span-2" label="โรงเรียนเดิม" [required]="true" [control]="f.education.controls.school_name">
+            <input hlmInput formControlName="school_name" />
+          </app-field>
+          <app-field label="จังหวัด" [required]="true" [control]="f.education.controls.province">
+            <hlm-native-select formControlName="province">
+              <option hlmNativeSelectOption value="">เลือกจังหวัด</option>
+              @for (p of provinces; track p) {
+                <option hlmNativeSelectOption [value]="p">{{ p }}</option>
+              }
+            </hlm-native-select>
+          </app-field>
+          <app-field label="ระดับชั้นเดิม" [required]="true" [control]="f.education.controls.previous_grade">
+            <input hlmInput formControlName="previous_grade" placeholder="เช่น ป.6" />
+          </app-field>
+          <app-field label="เกรดเฉลี่ย (GPA)" [control]="f.education.controls.gpa" hint="0.00 - 4.00">
+            <input hlmInput type="number" step="0.01" min="0" max="4" formControlName="gpa" />
+          </app-field>
+          <app-field label="ปีการศึกษาที่จบ (พ.ศ.)">
+            <input hlmInput type="number" formControlName="graduate_year" placeholder="เช่น 2569" />
+          </app-field>
+          <app-field label="เลขประจำตัวนักเรียนเดิม">
+            <input hlmInput formControlName="previous_student_id" />
+          </app-field>
+        </div>
+      </section>
+    }
+
+    @case (3) {
+      <section hlmCard formGroupName="selection">
+        <div hlmCardHeader>
+          <h3 hlmCardTitle>เลือกระดับชั้นที่สมัคร</h3>
+        </div>
+        <div hlmCardContent class="space-y-6">
+          <div>
+            <p class="mb-2 text-sm font-medium">ระดับชั้น <span class="text-destructive">*</span></p>
+            <div class="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
+              @for (g of gradeLevels; track g.value) {
+                <label
+                  class="hover:bg-muted flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm"
+                  [class]="selection().grade_level === g.value ? 'border-primary bg-primary/5' : ''"
+                >
+                  <input type="radio" formControlName="grade_level" [value]="g.value" class="accent-primary" />
+                  {{ g.label }}
+                </label>
+              }
+            </div>
+            @if (f.selection.controls.grade_level.touched && f.selection.controls.grade_level.invalid) {
+              <p class="text-destructive mt-1 text-xs">กรุณาเลือกระดับชั้น</p>
+            }
+          </div>
+          <div class="grid gap-4 md:grid-cols-3">
+            <app-field label="ชั้นที่สมัครเข้าเรียน" [required]="true" [control]="f.selection.controls.entry_grade">
+              <hlm-native-select formControlName="entry_grade">
+                <option hlmNativeSelectOption value="">เลือก</option>
+                @for (e of entryGrades(); track e) {
+                  <option hlmNativeSelectOption [value]="e">{{ e }}</option>
+                }
+              </hlm-native-select>
+            </app-field>
+          </div>
+          <div>
+            <p class="mb-2 text-sm font-medium">ห้องเรียน/แผนการเรียน <span class="text-destructive">*</span></p>
+            <div class="grid gap-2 sm:grid-cols-2 md:grid-cols-5">
+              @for (p of programs; track p.value) {
+                <label
+                  class="hover:bg-muted flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm"
+                  [class]="selection().program === p.value ? 'border-primary bg-primary/5' : ''"
+                >
+                  <span class="flex items-center gap-2">
+                    <input type="radio" formControlName="program" [value]="p.value" class="accent-primary" />
+                    {{ p.label }}
+                  </span>
+                  <span class="text-muted-foreground text-xs">
+                    @if (store.settings().program_rules[p.value].min_gpa > 0) {
+                      GPA ขั้นต่ำ {{ store.settings().program_rules[p.value].min_gpa.toFixed(2) }}
+                    } @else {
+                      ไม่กำหนด GPA
+                    }
+                  </span>
+                </label>
+              }
+            </div>
+          </div>
+          <div>
+            <p class="mb-2 text-sm font-medium">รอบการสมัคร <span class="text-destructive">*</span></p>
+            <div class="grid gap-2 sm:grid-cols-2 md:grid-cols-4">
+              @for (r of rounds; track r.value) {
+                <label
+                  class="hover:bg-muted flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm"
+                  [class]="selection().round === r.value ? 'border-primary bg-primary/5' : ''"
+                >
+                  <input type="radio" formControlName="round" [value]="r.value" class="accent-primary" />
+                  {{ r.label }}
+                </label>
+              }
+            </div>
+          </div>
+          @if (selection().grade_level) {
+            <div hlmAlert>
+              <ng-icon name="lucideInfo" />
+              <h4 hlmAlertTitle>ค่าสมัคร {{ fee() | money }} บาท</h4>
+              <p hlmAlertDescription>
+                @if (minGpa() > 0 && !isKindergarten()) {
+                  แผนการเรียนนี้กำหนด GPA ขั้นต่ำ {{ minGpa().toFixed(2) }} ·
+                }
+                ระบบจะตรวจสอบคุณสมบัติอัตโนมัติหลังชำระเงิน
+              </p>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @case (4) {
+      <section hlmCard>
+        <div hlmCardHeader>
+          <h3 hlmCardTitle>อัปโหลดเอกสาร</h3>
+          <p hlmCardDescription>รองรับไฟล์ภาพหรือ PDF ขนาดไม่เกิน 5 MB · สามารถอัปโหลดเพิ่มเติมภายหลังได้</p>
+        </div>
+        <div hlmCardContent>
+          <div hlmTableContainer>
+            <table hlmTable>
+              <thead hlmTHead>
+                <tr hlmTr>
+                  <th hlmTh>เอกสาร</th>
+                  <th hlmTh>บังคับ</th>
+                  <th hlmTh>ไฟล์</th>
+                  <th hlmTh class="text-right">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody hlmTBody>
+                @for (d of documentSpecs; track d.type) {
+                  <tr hlmTr>
+                    <td hlmTd>
+                      <p class="font-medium">{{ d.label }}</p>
+                      @if (d.note) {
+                        <p class="text-muted-foreground text-xs">{{ d.note }}</p>
+                      }
+                    </td>
+                    <td hlmTd>
+                      @if (requiredDocs().includes(d.type)) {
+                        <ng-icon name="lucideCircleCheck" class="text-emerald-600" />
+                      } @else {
+                        <span class="text-muted-foreground text-xs">กรณีมี</span>
+                      }
+                    </td>
+                    <td hlmTd>
+                      @if (docs()[d.type]; as doc) {
+                        <div class="flex items-center gap-2">
+                          @if (doc.data_url && doc.mime_type.startsWith('image/')) {
+                            <img [src]="doc.data_url" class="size-10 rounded object-cover" alt="" />
+                          } @else {
+                            <ng-icon name="lucideFileText" class="text-muted-foreground text-xl" />
+                          }
+                          <div class="text-xs">
+                            <p class="max-w-48 truncate font-medium">{{ doc.file_name }}</p>
+                            <p class="text-muted-foreground">{{ fileSize(doc.file_size) }}</p>
+                          </div>
+                        </div>
+                      } @else {
+                        <span class="text-muted-foreground text-xs">ยังไม่ได้อัปโหลด</span>
+                      }
+                    </td>
+                    <td hlmTd class="text-right">
+                      <div class="flex justify-end gap-2">
+                        <app-file-picker
+                          [accept]="d.type === 'PHOTO' ? 'image/*' : 'image/*,application/pdf'"
+                          [label]="docs()[d.type] ? 'เปลี่ยน' : 'อัปโหลด'"
+                          (picked)="onFile(d.type, $event)"
+                          (rejected)="onRejected($event)"
+                        />
+                        @if (docs()[d.type]) {
+                          <button hlmBtn type="button" variant="ghost" size="icon-sm" (click)="removeDoc(d.type)">
+                            <ng-icon name="lucideTrash2" />
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (missingDocs().length) {
+            <p class="text-muted-foreground mt-3 text-xs">
+              ยังขาดเอกสารบังคับ {{ missingDocs().length }} รายการ
+            </p>
+          }
+        </div>
+      </section>
+    }
+
+    @case (5) {
+      @let v = snapshot();
+      <div class="space-y-6">
+        <section hlmCard>
+          <div hlmCardHeader>
+            <h3 hlmCardTitle>ตรวจสอบข้อมูลก่อนส่งใบสมัคร</h3>
+          </div>
+          <div hlmCardContent class="grid gap-6 md:grid-cols-[120px_1fr]">
+            <div>
+              @if (docs().PHOTO?.data_url) {
+                <img [src]="docs().PHOTO!.data_url" class="aspect-[3/4] w-28 rounded-md border object-cover" alt="รูปผู้สมัคร" />
+              } @else {
+                <div class="bg-muted flex aspect-[3/4] w-28 items-center justify-center rounded-md">
+                  <ng-icon name="lucideUser" class="text-muted-foreground text-3xl" />
+                </div>
+              }
+            </div>
+            <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <div><dt class="text-muted-foreground text-xs">ชื่อ-นามสกุล</dt><dd class="font-medium">{{ v.personal.prefix_name }}{{ v.personal.first_name }} {{ v.personal.last_name }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">ชื่อภาษาอังกฤษ</dt><dd>{{ v.personal.first_name_en }} {{ v.personal.last_name_en }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">เลขประจำตัวประชาชน</dt><dd>{{ v.personal.citizen_id | citizenId }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">วันเกิด</dt><dd>{{ v.personal.birth_date | thaiDate }} ({{ age()?.years }} ปี)</dd></div>
+              <div><dt class="text-muted-foreground text-xs">ศาสนา / สัญชาติ / เชื้อชาติ</dt><dd>{{ v.personal.religion }} / {{ v.personal.nationality }} / {{ v.personal.ethnicity }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">กรุ๊ปเลือด</dt><dd>{{ v.personal.blood_group || '-' }}</dd></div>
+              <div class="sm:col-span-2"><dt class="text-muted-foreground text-xs">ที่อยู่</dt><dd>{{ v.contact.address }} ต.{{ v.contact.subdistrict }} อ.{{ v.contact.district }} จ.{{ v.contact.province }} {{ v.contact.zipcode }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">โทรศัพท์ / Email / Line</dt><dd>{{ v.contact.phone_no }} / {{ v.contact.email || '-' }} / {{ v.contact.line_id || '-' }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">ผู้ปกครอง</dt><dd>{{ v.guardian.full_name }} ({{ v.guardian.relationship }}) {{ v.guardian.phone_no }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">โรงเรียนเดิม</dt><dd>{{ v.education.school_name }} ({{ v.education.previous_grade }}) GPA {{ v.education.gpa ?? '-' }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">ระดับชั้นที่สมัคร</dt><dd class="font-medium">{{ v.selection.grade_level | label: 'grade' }} · {{ v.selection.entry_grade }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">แผนการเรียน / รอบ</dt><dd>{{ v.selection.program | label: 'program' }} · {{ v.selection.round | label: 'round' }}</dd></div>
+              <div><dt class="text-muted-foreground text-xs">เอกสารแนบ</dt><dd>{{ docCount() }} ไฟล์</dd></div>
+              <div><dt class="text-muted-foreground text-xs">ค่าสมัคร</dt><dd class="font-medium">{{ fee() | money }} บาท</dd></div>
+            </dl>
+          </div>
+        </section>
+        <label class="flex items-start gap-3 rounded-lg border bg-background p-4 text-sm">
+          <hlm-checkbox formControlName="consent" />
+          <span>
+            ข้าพเจ้าขอรับรองว่าข้อมูลข้างต้นเป็นความจริงทุกประการ และยินยอมให้โรงเรียนเก็บและใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครนักเรียน
+            ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562
+            @if (f.consent.touched && f.consent.invalid) {
+              <span class="text-destructive block text-xs">กรุณายอมรับเงื่อนไข</span>
+            }
+          </span>
+        </label>
+      </div>
+    }
+  }
+
+  <div class="mt-6 flex items-center justify-between">
+    @if (step() > 0) {
+      <button hlmBtn type="button" variant="outline" (click)="back()">
+        <ng-icon name="lucideArrowLeft" />
+        ย้อนกลับ
+      </button>
+    } @else {
+      <a hlmBtn variant="ghost" routerLink="/">ยกเลิก</a>
+    }
+    @if (step() < steps.length - 1) {
+      <button hlmBtn type="button" (click)="next()">
+        ถัดไป
+        <ng-icon name="lucideArrowRight" />
+      </button>
+    } @else {
+      <button hlmBtn type="submit" [disabled]="submitting()">
+        @if (submitting()) {
+          <hlm-spinner class="size-4" />
+        } @else {
+          <ng-icon name="lucideCheck" />
+        }
+        ส่งใบสมัคร
+      </button>
+    }
+  </div>
+</form>

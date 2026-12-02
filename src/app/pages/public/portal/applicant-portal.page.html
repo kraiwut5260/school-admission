@@ -1,0 +1,425 @@
+@if (applicant(); as a) {
+  <div class="space-y-6">
+    <section hlmCard>
+      <div hlmCardContent class="flex flex-col gap-6 md:flex-row md:items-center">
+        @if (a.photo_data_url) {
+          <img [src]="a.photo_data_url" class="aspect-[3/4] w-24 rounded-md border object-cover" alt="รูปผู้สมัคร" />
+        } @else {
+          <div class="bg-muted flex aspect-[3/4] w-24 items-center justify-center rounded-md">
+            <ng-icon name="lucideUser" class="text-muted-foreground text-3xl" />
+          </div>
+        }
+        <div class="flex-1 space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl font-semibold">{{ a.prefix_name }}{{ a.first_name }} {{ a.last_name }}</h1>
+            <app-status-badge kind="stage" [value]="stage()" />
+          </div>
+          <p class="text-muted-foreground text-sm">{{ a.first_name_en }} {{ a.last_name_en }}</p>
+          <p class="text-sm">
+            เลขที่สมัคร <span class="font-mono font-semibold">{{ a.application_no }}</span>
+          </p>
+          <p class="text-muted-foreground text-sm">
+            {{ a.grade_level | label: 'grade' }} · {{ a.entry_grade }} · {{ a.program | label: 'program' }} ·
+            {{ a.round | label: 'round' }}
+          </p>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <a hlmBtn variant="outline" size="sm" [routerLink]="['/print/application', a.application_no]" target="_blank">
+              <ng-icon name="lucidePrinter" />
+              พิมพ์ใบสมัคร (PDF)
+            </a>
+            @if (exam()) {
+              <a hlmBtn size="sm" [routerLink]="['/print/exam-card', a.application_no]" target="_blank">
+                <ng-icon name="lucideTicket" />
+                พิมพ์บัตรสอบ
+              </a>
+            }
+          </div>
+        </div>
+        <div class="flex flex-col items-center gap-2">
+          <app-qr-code [value]="a.application_no" [size]="96" />
+          <app-barcode [value]="a.application_no" [height]="32" />
+        </div>
+      </div>
+    </section>
+
+    <section hlmCard>
+      <div hlmCardHeader>
+        <h3 hlmCardTitle>ความคืบหน้า</h3>
+      </div>
+      <div hlmCardContent>
+        <ol class="flex overflow-x-auto pb-2">
+          @for (t of timeline; track t.stage; let i = $index; let last = $last) {
+            <li class="flex flex-1 items-start last:flex-none">
+              <div class="flex w-16 shrink-0 flex-col items-center gap-1 text-center">
+                <span
+                  class="flex size-8 items-center justify-center rounded-full border-2 text-xs font-semibold"
+                  [class]="i <= progressIndex() ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-muted-foreground/30 text-muted-foreground'"
+                >
+                  @if (i <= progressIndex()) {
+                    <ng-icon name="lucideCheck" />
+                  } @else {
+                    {{ i + 1 }}
+                  }
+                </span>
+                <span class="text-[11px] leading-tight">{{ t.label }}</span>
+              </div>
+              @if (!last) {
+                <span class="mt-4 h-0.5 min-w-3 flex-1" [class]="i < progressIndex() ? 'bg-emerald-500' : 'bg-muted'"></span>
+              }
+            </li>
+          }
+        </ol>
+        @if (stage() === 'INELIGIBLE') {
+          <div hlmAlert variant="destructive" class="mt-4">
+            <ng-icon name="lucideCircleX" />
+            <h4 hlmAlertTitle>ไม่ผ่านการตรวจสอบคุณสมบัติ</h4>
+            <p hlmAlertDescription>กรุณาดูรายละเอียดด้านล่าง หรือติดต่อฝ่ายทะเบียน</p>
+          </div>
+        }
+      </div>
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <!-- Payment -->
+      <section hlmCard>
+        <div hlmCardHeader>
+          <h3 hlmCardTitle>ชำระเงินค่าสมัคร</h3>
+          <div hlmCardAction><app-status-badge kind="payment" [value]="appPayment()?.status" /></div>
+        </div>
+        <div hlmCardContent class="space-y-3 text-sm">
+          @if (appPayment(); as p) {
+            <div class="grid grid-cols-2 gap-2">
+              <span class="text-muted-foreground">ยอดเงิน</span><span class="font-medium">{{ p.amount | money }} บาท</span>
+              <span class="text-muted-foreground">เลขอ้างอิง</span><span class="font-mono">{{ p.ref_no }}</span>
+              @if (p.paid_at) {
+                <span class="text-muted-foreground">ช่องทาง</span><span>{{ p.channel | label: 'channel' }}</span>
+                <span class="text-muted-foreground">วันที่ชำระ</span><span>{{ p.paid_at | thaiDate: true }}</span>
+              }
+              @if (p.slip_file_name) {
+                <span class="text-muted-foreground">หลักฐาน</span><span>{{ p.slip_file_name }}</span>
+              }
+            </div>
+            @if (p.status === 'PENDING' || p.status === 'REJECTED') {
+              <button hlmBtn class="w-full" (click)="openPay('APPLICATION_FEE')">
+                <ng-icon name="lucideWallet" />
+                ชำระค่าสมัคร
+              </button>
+            }
+          }
+        </div>
+      </section>
+
+      <!-- Eligibility -->
+      <section hlmCard>
+        <div hlmCardHeader>
+          <h3 hlmCardTitle>ตรวจสอบคุณสมบัติ</h3>
+          <div hlmCardAction><app-status-badge kind="eligibility" [value]="a.eligibility_status" /></div>
+        </div>
+        <div hlmCardContent class="space-y-2 text-sm">
+          @for (c of a.eligibility_notes; track c.code) {
+            <div class="flex items-start gap-2">
+              <ng-icon
+                [name]="c.passed ? 'lucideCircleCheck' : 'lucideCircleX'"
+                [class]="c.passed ? 'text-emerald-600' : 'text-destructive'"
+                class="mt-0.5 shrink-0"
+              />
+              <div>
+                <p class="font-medium">{{ c.label }}</p>
+                <p class="text-muted-foreground text-xs">{{ c.detail }}</p>
+              </div>
+            </div>
+          } @empty {
+            <p class="text-muted-foreground">ระบบจะตรวจสอบคุณสมบัติอัตโนมัติหลังการชำระเงินได้รับการยืนยัน</p>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Documents -->
+    <section hlmCard>
+      <div hlmCardHeader>
+        <h3 hlmCardTitle>เอกสารประกอบการสมัคร</h3>
+        <p hlmCardDescription>อัปโหลดใหม่เพื่อแทนที่ไฟล์เดิม</p>
+      </div>
+      <div hlmCardContent>
+        <div hlmTableContainer>
+          <table hlmTable>
+            <thead hlmTHead>
+              <tr hlmTr>
+                <th hlmTh>เอกสาร</th>
+                <th hlmTh>ไฟล์</th>
+                <th hlmTh>สถานะ</th>
+                <th hlmTh class="text-right"></th>
+              </tr>
+            </thead>
+            <tbody hlmTBody>
+              @for (row of docRows(); track row.type) {
+                <tr hlmTr>
+                  <td hlmTd>
+                    {{ row.label }}
+                    @if (row.required) {
+                      <span class="text-destructive">*</span>
+                    }
+                  </td>
+                  <td hlmTd class="text-xs">
+                    @if (row.doc) {
+                      {{ row.doc.file_name }} <span class="text-muted-foreground">({{ fileSize(row.doc.file_size) }})</span>
+                    } @else {
+                      <span class="text-muted-foreground">-</span>
+                    }
+                  </td>
+                  <td hlmTd>
+                    @if (!row.doc) {
+                      <span class="text-muted-foreground text-xs">{{ row.required ? 'ยังไม่อัปโหลด' : 'กรณีมี' }}</span>
+                    } @else if (row.doc.verified === true) {
+                      <span class="text-xs text-emerald-600">ตรวจสอบแล้ว</span>
+                    } @else if (row.doc.verified === false) {
+                      <span class="text-destructive text-xs">ไม่ผ่าน กรุณาอัปโหลดใหม่</span>
+                    } @else {
+                      <span class="text-xs text-amber-600">รอตรวจสอบ</span>
+                    }
+                  </td>
+                  <td hlmTd class="text-right">
+                    <app-file-picker
+                      [accept]="row.type === 'PHOTO' ? 'image/*' : 'image/*,application/pdf'"
+                      [label]="row.doc ? 'เปลี่ยน' : 'อัปโหลด'"
+                      (picked)="upload(row.type, $event)"
+                      (rejected)="onRejected($event)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exam card -->
+    @if (exam(); as e) {
+      <section hlmCard>
+        <div hlmCardHeader>
+          <h3 hlmCardTitle>ข้อมูลการสอบ</h3>
+          <div hlmCardAction>
+            <a hlmBtn size="sm" variant="outline" [routerLink]="['/print/exam-card', a.application_no]" target="_blank">
+              <ng-icon name="lucidePrinter" />
+              พิมพ์บัตรสอบ
+            </a>
+          </div>
+        </div>
+        <div hlmCardContent class="grid grid-cols-2 gap-4 text-sm md:grid-cols-5">
+          <div><p class="text-muted-foreground text-xs">วันสอบ</p><p class="font-medium">{{ e.exam_date | thaiDate }}</p></div>
+          <div><p class="text-muted-foreground text-xs">เวลา</p><p class="font-medium">{{ e.exam_time }}</p></div>
+          <div><p class="text-muted-foreground text-xs">อาคาร</p><p class="font-medium">{{ e.building }}</p></div>
+          <div><p class="text-muted-foreground text-xs">ห้องสอบ</p><p class="font-medium">{{ e.room }}</p></div>
+          <div><p class="text-muted-foreground text-xs">เลขที่นั่งสอบ</p><p class="font-mono font-semibold">{{ e.seat_no }}</p></div>
+        </div>
+      </section>
+    }
+
+    <!-- Result -->
+    @if (result(); as r) {
+      <section hlmCard>
+        <div hlmCardHeader>
+          <h3 hlmCardTitle>ผลการคัดเลือก</h3>
+          <div hlmCardAction><app-status-badge kind="result" [value]="r.result" /></div>
+        </div>
+        <div hlmCardContent class="space-y-4">
+          <div class="grid grid-cols-3 gap-4 text-center">
+            <div class="rounded-lg border p-3">
+              <p class="text-muted-foreground text-xs">คะแนนรวม</p>
+              <p class="text-2xl font-semibold">{{ r.total_score }}</p>
+            </div>
+            <div class="rounded-lg border p-3">
+              <p class="text-muted-foreground text-xs">เปอร์เซ็นต์</p>
+              <p class="text-2xl font-semibold">{{ r.percent.toFixed(2) }}%</p>
+            </div>
+            <div class="rounded-lg border p-3">
+              <p class="text-muted-foreground text-xs">ลำดับที่</p>
+              <p class="text-2xl font-semibold">{{ r.rank_no }}<span class="text-muted-foreground text-sm">/{{ groupSize() }}</span></p>
+            </div>
+          </div>
+          <div hlmTableContainer>
+            <table hlmTable>
+              <thead hlmTHead>
+                <tr hlmTr>
+                  <th hlmTh>วิชา</th>
+                  <th hlmTh class="text-right">คะแนนเต็ม</th>
+                  <th hlmTh class="text-right">คะแนนที่ได้</th>
+                </tr>
+              </thead>
+              <tbody hlmTBody>
+                @for (s of scores(); track s.subject) {
+                  <tr hlmTr>
+                    <td hlmTd>{{ s.subject | label: 'subject' }}</td>
+                    <td hlmTd class="text-right">{{ s.full_score }}</td>
+                    <td hlmTd class="text-right font-medium">{{ s.score ?? 'ขาดสอบ' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- Confirm -->
+    @if (confirm(); as c) {
+      <section hlmCard>
+        <div hlmCardHeader>
+          <h3 hlmCardTitle>ยืนยันสิทธิ์เข้าศึกษา</h3>
+          <p hlmCardDescription>ภายใน {{ store.settings().confirm_deadline | thaiDate: true }}</p>
+          <div hlmCardAction><app-status-badge kind="confirm" [value]="c.status" /></div>
+        </div>
+        <div hlmCardContent class="space-y-4 text-sm">
+          @if (c.status === 'PENDING') {
+            @if (confirmOpen()) {
+              <div class="flex flex-wrap gap-2">
+                <button hlmBtn (click)="confirmSeat()">
+                  <ng-icon name="lucideBadgeCheck" />
+                  กดยืนยันสิทธิ์
+                </button>
+                <button hlmBtn variant="destructive" (click)="waiveDialog.set(true)">
+                  <ng-icon name="lucideUserX" />
+                  สละสิทธิ์
+                </button>
+              </div>
+            } @else {
+              <p class="text-destructive">เลยกำหนดเวลายืนยันสิทธิ์แล้ว กรุณาติดต่อฝ่ายทะเบียน</p>
+            }
+          }
+          @if (c.status === 'CONFIRMED') {
+            <div class="grid gap-4 md:grid-cols-2">
+              <div class="space-y-2 rounded-lg border p-4">
+                <p class="font-medium">ชำระค่าบำรุงการศึกษา</p>
+                <div class="flex items-center justify-between">
+                  <span>{{ store.settings().tuition_fee[a.grade_level] | money }} บาท</span>
+                  <app-status-badge kind="payment" [value]="tuitionPayment()?.status ?? 'PENDING'" />
+                </div>
+                @if (!tuitionPayment() || tuitionPayment()!.status === 'PENDING' || tuitionPayment()!.status === 'REJECTED') {
+                  <button hlmBtn size="sm" class="w-full" (click)="openPay('TUITION_FEE')">
+                    <ng-icon name="lucideWallet" />
+                    ชำระค่าบำรุงการศึกษา
+                  </button>
+                }
+              </div>
+              <div class="space-y-2 rounded-lg border p-4">
+                <p class="font-medium">อัปโหลดเอกสารเพิ่มเติม</p>
+                @for (d of extraDocuments(); track d.document_id) {
+                  <p class="text-muted-foreground flex items-center gap-2 text-xs">
+                    <ng-icon name="lucideFileCheck" /> {{ d.file_name }}
+                  </p>
+                } @empty {
+                  <p class="text-muted-foreground text-xs">เช่น ใบรับรองแพทย์ ใบรับรองผลการเรียนฉบับสมบูรณ์</p>
+                }
+                <app-file-picker label="แนบไฟล์" (picked)="upload('EXTRA', $event)" (rejected)="onRejected($event)" />
+              </div>
+            </div>
+          }
+          @if (c.status === 'WAIVED' || c.status === 'EXPIRED') {
+            <p class="text-muted-foreground">{{ c.remark }}</p>
+          }
+        </div>
+      </section>
+    }
+
+    @if (student(); as s) {
+      <div hlmAlert class="border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30">
+        <ng-icon name="lucideGraduationCap" />
+        <h4 hlmAlertTitle>มอบตัวเรียบร้อย ยินดีต้อนรับสู่โรงเรียน</h4>
+        <p hlmAlertDescription>
+          เลขประจำตัวนักเรียน <span class="font-mono font-semibold">{{ s.student_id }}</span>
+          @if (studentClass(); as sc) {
+            · ห้อง {{ sc.room.classroom_code }} เลขที่ {{ sc.student_no }} · ครูประจำชั้น {{ sc.teacher }}
+          }
+        </p>
+      </div>
+    }
+  </div>
+
+  <!-- Payment dialog -->
+  <hlm-dialog [state]="payDialog() ? 'open' : 'closed'" (closed)="payDialog.set(false)">
+    <hlm-dialog-content *hlmDialogPortal="let ctx" class="sm:max-w-lg">
+      <hlm-dialog-header>
+        <h3 hlmDialogTitle>{{ payPurpose() === 'APPLICATION_FEE' ? 'ชำระค่าสมัคร' : 'ชำระค่าบำรุงการศึกษา' }}</h3>
+        <p hlmDialogDescription>ยอดชำระ {{ payAmount() | money }} บาท · อ้างอิง {{ payRef() }}</p>
+      </hlm-dialog-header>
+      <div class="grid grid-cols-2 gap-2">
+        @for (ch of channels; track ch.value) {
+          <button
+            type="button"
+            class="rounded-lg border p-3 text-left text-sm"
+            [class]="payChannel() === ch.value ? 'border-primary bg-primary/5' : 'hover:bg-muted'"
+            (click)="payChannel.set(ch.value)"
+          >
+            {{ ch.label }}
+          </button>
+        }
+      </div>
+      @switch (payChannel()) {
+        @case ('QR') {
+          <div class="flex flex-col items-center gap-2 rounded-lg border p-4">
+            <app-qr-code [value]="promptPayPayload()" [size]="160" />
+            <p class="text-muted-foreground text-xs">สแกนผ่านแอปธนาคาร (ตัวอย่าง QR สำหรับทดสอบ)</p>
+          </div>
+        }
+        @case ('MOBILE_BANKING') {
+          <div class="space-y-1 rounded-lg border p-4 text-sm">
+            <p>ธนาคารกรุงไทย · บัญชี โรงเรียนตัวอย่างวิทยา</p>
+            <p class="font-mono">เลขที่บัญชี 000-0-00000-0</p>
+            <p class="text-muted-foreground text-xs">ระบุ Ref.1 = {{ no() }} · Ref.2 = {{ payRef() }}</p>
+          </div>
+        }
+        @case ('COUNTER') {
+          <div class="flex flex-col items-center gap-2 rounded-lg border p-4">
+            <app-barcode [value]="payRef()" [height]="40" />
+            <p class="text-muted-foreground text-xs">แสดงบาร์โค้ดนี้ที่ Counter Service</p>
+          </div>
+        }
+        @case ('CREDIT_CARD') {
+          <div class="space-y-2 rounded-lg border p-4">
+            <label hlmLabel for="card">หมายเลขบัตร (ทดสอบ)</label>
+            <input hlmInput id="card" [(ngModel)]="cardNumber" placeholder="4111 1111 1111 1111" />
+            <p class="text-muted-foreground text-xs">ระบบจำลอง Payment Gateway · ตัดเงินทันที</p>
+          </div>
+        }
+      }
+      @if (payChannel() !== 'CREDIT_CARD') {
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-dashed p-3 text-sm">
+          <span class="text-muted-foreground truncate">{{ slipName() ?? 'แนบหลักฐานการชำระเงิน (สลิป)' }}</span>
+          <app-file-picker label="แนบสลิป" accept="image/*,application/pdf" (picked)="onSlip($event)" (rejected)="onRejected($event)" />
+        </div>
+      }
+      <hlm-dialog-footer>
+        <button hlmBtn variant="outline" (click)="payDialog.set(false)">ยกเลิก</button>
+        <button hlmBtn (click)="submitPayment()">
+          <ng-icon name="lucideCheck" />
+          {{ payChannel() === 'CREDIT_CARD' ? 'ชำระเงิน' : 'ส่งหลักฐาน' }}
+        </button>
+      </hlm-dialog-footer>
+    </hlm-dialog-content>
+  </hlm-dialog>
+
+  <!-- Waive dialog -->
+  <hlm-dialog [state]="waiveDialog() ? 'open' : 'closed'" (closed)="waiveDialog.set(false)">
+    <hlm-dialog-content *hlmDialogPortal="let ctx">
+      <hlm-dialog-header>
+        <h3 hlmDialogTitle>ยืนยันการสละสิทธิ์</h3>
+        <p hlmDialogDescription>เมื่อสละสิทธิ์แล้วจะไม่สามารถยกเลิกได้ และโรงเรียนจะเรียกผู้สมัครสำรองแทน</p>
+      </hlm-dialog-header>
+      <textarea hlmTextarea [(ngModel)]="waiveReason" placeholder="เหตุผล (ถ้ามี)"></textarea>
+      <hlm-dialog-footer>
+        <button hlmBtn variant="outline" (click)="waiveDialog.set(false)">ยกเลิก</button>
+        <button hlmBtn variant="destructive" (click)="waiveSeat()">ยืนยันสละสิทธิ์</button>
+      </hlm-dialog-footer>
+    </hlm-dialog-content>
+  </hlm-dialog>
+} @else {
+  <div hlmCard class="mx-auto max-w-md">
+    <div hlmCardContent class="flex flex-col items-center gap-3 py-10 text-center">
+      <ng-icon name="lucideSearch" class="text-muted-foreground text-4xl" />
+      <p>ไม่พบข้อมูลผู้สมัคร {{ no() }}</p>
+      <a hlmBtn routerLink="/status">ค้นหาอีกครั้ง</a>
+    </div>
+  </div>
+}
